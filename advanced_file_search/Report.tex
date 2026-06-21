@@ -1,0 +1,45 @@
+\documentclass[12pt, a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage{geometry}
+\geometry{a4paper, margin=1in}
+\usepackage{hyperref}
+\usepackage{enumitem}
+
+\title{\textbf{CSE344 - System Programming}\\Homework \#1 Report}
+\author{Yener Tuncer \\ Student ID: [230104004081]}
+\date{March 13, 2026}
+
+\begin{document}
+
+\maketitle
+
+\section{How I Solved the Problem}
+To solve the problem of creating an advanced file search program for POSIX systems, I implemented a recursive directory traversal algorithm in C. The program uses the \texttt{getopt()} function to parse mandatory and optional command-line arguments. For the search mechanism, I utilized POSIX directory stream functions (\texttt{opendir}, \texttt{readdir}, \texttt{closedir}) to traverse the directory tree starting from the path provided via the \texttt{-w} argument. 
+
+To evaluate each file against the search criteria, I used the \texttt{lstat()} system call instead of \texttt{stat()}, ensuring that symbolic links are correctly identified rather than the files they point to. For the custom \texttt{+} regular expression requirement, I developed a recursive \texttt{match\_pattern()} function that correctly handles case-insensitive matching and multiple occurrences of a character without relying on any external regex libraries.
+
+\section{Design Decisions}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Memory Management:} I intentionally avoided dynamic memory allocation (\texttt{malloc}/\texttt{free}) to completely eliminate the risk of memory leaks. All path constructions and state tracking are handled using statically allocated buffers and stack variables. This ensures a clean Valgrind report.
+    \item \textbf{Tree Formatting:} To print the results in a nicely formatted tree structure, I implemented a \texttt{path\_stack} array of structures. This acts as a stack to keep track of the current depth and the names of the parent directories. When a matching file is found, the program traces back and prints only the unprinted parent nodes with proper indentation (\texttt{|--}).
+    \item \textbf{Signal Handling:} I used the \texttt{sigaction} structure to catch \texttt{SIGINT} (CTRL-C). Instead of terminating abruptly, a \texttt{keep\_running} flag is set to zero, allowing the program to close open directory streams, clean up resources, and exit gracefully with an informative message.
+    \item \textbf{Process Synchronization:} The program is designed as a single-threaded, single-process application. By not using \texttt{fork()} or threads, the possibility of creating zombie processes or encountering deadlocks is structurally eliminated.
+\end{itemize}
+
+\section{Achieved Requirements}
+\begin{itemize}[leftmargin=*]
+    \item Recursive searching across all subtrees.
+    \item Nicely formatted tree output for matched files.
+    \item Implementation of the custom \texttt{+} regexp without external libraries.
+    \item Graceful termination and resource cleanup upon receiving CTRL-C.
+    \item Zero memory leaks (verified with Valgrind).
+    \item No compilation warnings (compiled with \texttt{-Wall -Wextra}).
+    \item Printing usage information for invalid or missing arguments.
+    \item Correct identification of all file types, including symbolic links.
+\end{itemize}
+
+\section{Failed Requirements}
+None. The program successfully meets all the criteria specified in the assignment document.
+
+\end{document}
